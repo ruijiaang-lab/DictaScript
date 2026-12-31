@@ -39,16 +39,15 @@ harden = true
 # 必须用 --include-package 把整包收进去，否则加固后的 runtime.exe 会报 No module named 'comtypes.stream'。
 # pynput is LGPLv3: keep it OUT of the compiled runtime and ship its unmodified
 # source in runtime/vendor/pynput (tauri-build.mjs copies it plus the licence).
+# Platform-specific Nuitka flags (--mingw64 / comtypes on Windows, PyObjC
+# frameworks on macOS, and OS-specific playwright/driver site-packages paths)
+# are passed by scripts/tauri-build.mjs after `--`.
 nuitka-args = [
-  "--mingw64",
-  "--experimental=force-accept-windows-gcc",
   # Link-time optimization made the 41-module runtime link take >11 minutes
   # on the release toolchain; disable it for reproducible/CI-friendly builds.
   "--lto=no",
-  "--include-package=comtypes",
   "--nofollow-import-to=pynput",
   "--include-package=playwright",
-  "--include-data-dir=.venv/Lib/site-packages/playwright/driver=playwright/driver",
   "--include-package=pymysql",
   "--include-package=pg8000",
   "--include-package=pytds",

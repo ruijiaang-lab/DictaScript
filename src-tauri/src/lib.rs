@@ -406,14 +406,34 @@ fn reveal_path(opts: RevealOpts) -> Result<bool, String> {
     if p.as_os_str().is_empty() || !p.exists() {
         return Ok(false);
     }
-    let mut cmd = std::process::Command::new("explorer");
-    if p.is_file() {
-        cmd.arg(format!("/select,{}", p.display()));
-    } else {
-        cmd.arg(&p);
+    #[cfg(target_os = "macos")]
+    {
+        let mut cmd = std::process::Command::new("open");
+        if p.is_file() {
+            cmd.arg("-R").arg(&p);
+        } else {
+            cmd.arg(&p);
+        }
+        let _ = cmd.spawn();
+        return Ok(true);
     }
-    let _ = cmd.spawn();
-    Ok(true)
+    #[cfg(windows)]
+    {
+        let mut cmd = std::process::Command::new("explorer");
+        if p.is_file() {
+            cmd.arg(format!("/select,{}", p.display()));
+        } else {
+            cmd.arg(&p);
+        }
+        let _ = cmd.spawn();
+        return Ok(true);
+    }
+    #[cfg(all(not(target_os = "macos"), not(windows)))]
+    {
+        let target = if p.is_file() { p.parent().unwrap_or(&p) } else { p.as_path() };
+        let _ = std::process::Command::new("xdg-open").arg(target).spawn();
+        return Ok(true);
+    }
 }
 
 // ==================== 时间工具（robot.log 用 UTC ISO 时间戳，避免引入 chrono） ====================
