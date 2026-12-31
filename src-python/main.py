@@ -19,6 +19,7 @@ common.ensure_dpi_aware()
 
 from tauri_runtime import App, TauriError  # noqa: E402
 
+from rpa_backend import agent_desktop as ad_mod  # noqa: E402
 from rpa_backend import ai as ai_mod  # noqa: E402
 from rpa_backend import browser as browser_mod  # noqa: E402
 from rpa_backend import dbops  # noqa: E402
@@ -99,6 +100,20 @@ COMMANDS = [
     "uia.pickAtCursor",
     "uia.accessibilityStatus",
     "uia.openAccessibilitySettings",
+    "ad.status",
+    "ad.windows",
+    "ad.snapshot",
+    "ad.find",
+    "ad.get",
+    "ad.is",
+    "ad.click",
+    "ad.setValue",
+    "ad.type",
+    "ad.select",
+    "ad.toggle",
+    "ad.press",
+    "ad.focus",
+    "ad.screenshot",
     "fs.exists",
     "fs.readFile",
     "fs.writeFile",
@@ -209,6 +224,10 @@ COMMANDS = [
 
 def _err(exc: Exception) -> TauriError:
     if isinstance(exc, (UiaError, WindowError, AiError, BrowserError, MailError, DbError, OfficeError, SchedulerError)):
+        return TauriError(exc.code, exc.message, getattr(exc, "data", None))
+    # agent-desktop 有自己的错误码（STALE_REF / POLICY_DENIED / PERM_DENIED ...）
+    ad_err = getattr(ad_mod, "AgentDesktopError", None)
+    if ad_err is not None and isinstance(exc, ad_err):
         return TauriError(exc.code, exc.message, getattr(exc, "data", None))
     return TauriError("internal", f"{type(exc).__name__}: {exc}")
 
@@ -462,6 +481,124 @@ def uia_accessibility_status() -> dict:
 def uia_open_accessibility_settings() -> dict:
     try:
         return uia_mod.open_accessibility_settings()
+    except Exception as exc:
+        raise _err(exc)
+
+
+# ==================== agent-desktop（语义化 GUI 自动化，macOS 无头） ====================
+@app.command("ad.status")
+def ad_status() -> dict:
+    try:
+        return ad_mod.available()
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.windows")
+def ad_windows(app: str = "") -> dict:
+    try:
+        return ad_mod.list_windows(app or None)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.snapshot")
+def ad_snapshot(app: str = "", window_id: str = "", surface: str = "",
+                root: str = "", compact: bool = True) -> dict:
+    try:
+        return ad_mod.snapshot(app or None, window_id=window_id or None,
+                               surface=surface or None, root=root or None, compact=compact)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.find")
+def ad_find(app: str = "", role: str = "", name: str = "", window_id: str = "",
+            root: str = "", surface: str = "", first: bool = False) -> dict:
+    try:
+        return ad_mod.find(app or None, role=role or None, name=name or None,
+                           first=first, window_id=window_id or None,
+                           root=root or None, surface=surface or None)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.get")
+def ad_get(ref: str, prop: str = "") -> dict:
+    try:
+        return ad_mod.get(ref, prop=prop or None)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.is")
+def ad_is(ref: str, prop: str = "enabled") -> dict:
+    try:
+        return ad_mod.is_state(ref, prop=prop)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.click")
+def ad_click(ref: str) -> dict:
+    try:
+        return ad_mod.click(ref)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.setValue")
+def ad_set_value(ref: str, text: str) -> dict:
+    try:
+        return ad_mod.set_value(ref, text)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.type")
+def ad_type(ref: str, text: str) -> dict:
+    try:
+        return ad_mod.type_text(ref, text)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.select")
+def ad_select(ref: str, option: str) -> dict:
+    try:
+        return ad_mod.select(ref, option)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.toggle")
+def ad_toggle(ref: str) -> dict:
+    try:
+        return ad_mod.toggle(ref)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.press")
+def ad_press(app: str, key: str) -> dict:
+    try:
+        return ad_mod.press(app, key)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.focus")
+def ad_focus(ref: str) -> dict:
+    try:
+        return ad_mod.focus(ref)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@app.command("ad.screenshot")
+def ad_screenshot(app: str, path: str, window_id: str = "") -> dict:
+    try:
+        return ad_mod.screenshot(app, path, window_id=window_id or None)
     except Exception as exc:
         raise _err(exc)
 
